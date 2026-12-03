@@ -1,59 +1,25 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
-  <base href="/">
-
-  <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
-
-  <!-- iOS meta tags & icons -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="real_time_chat_app">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>real_time_chat_app</title>
-  <link rel="manifest" href="manifest.json">
-
-  <script>
-    // The value below is injected by flutter build, do not touch.
-    const serviceWorkerVersion = "3924200846";
-  </script>
-  <!-- This script adds the flutter initialization JS code -->
-  <script src="flutter.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spellisle: Daily Word Puzzle</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:linear-gradient(#55C3F7,#BDE8FF);color:#203860;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}
+main{max-width:520px;padding:32px}
+img{width:128px;height:128px;border-radius:28px;box-shadow:0 8px 24px #20386033}
+h1{margin:20px 0 8px;font-size:2rem}
+p{line-height:1.5}
+a{color:#203860;font-weight:600}
+</style>
 </head>
 <body>
-  <script>
-    window.addEventListener('load', function(ev) {
-      // Download main.dart.js
-      _flutter.loader.loadEntrypoint({
-        serviceWorker: {
-          serviceWorkerVersion: serviceWorkerVersion,
-        },
-        onEntrypointLoaded: function(engineInitializer) {
-          engineInitializer.initializeEngine().then(function(appRunner) {
-            appRunner.runApp();
-          });
-        }
-      });
-    });
-  </script>
+<main>
+<img src="icon.png" alt="Spellisle icon">
+<h1>Spellisle</h1>
+<p>A daily word puzzle: spin the drums, make words, and grow your island with Miko.</p>
+<p>Made by Homo Sapiens Games.</p>
+<p><a href="privacy-policy.html">Privacy policy</a> · <a href="mailto:ashleshmd@gmail.com">Contact</a></p>
+</main>
 </body>
 </html>
