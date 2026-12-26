@@ -29,10 +29,56 @@ function frame(time) {
 }
 addEventListener("scroll", wake, { passive: true }); addEventListener("resize", wake); wake();
 
+// Paints the film between two pictures. Near things move more than far ones: "flow" holds how much, taken from the 3D scene the pictures were made in.
+function blender(canvas, kind, track, failed) {
+  const pen = canvas.getContext("webgl", { alpha: false, antialias: false }); if (!pen) return null;
+  const [across, down] = kind === "wide" ? [96, 54] : [50, 80], cells = across * down, most = kind === "wide" ? .018338 : .040357, held = new Map(); let flow = null, slot, flowing, spare, last = "", proven = false;
+  const code = `precision highp float; uniform sampler2D A, B, F; uniform vec4 box; uniform vec3 a, b, n; uniform vec2 dot; uniform float part, most; uniform vec2 have;
+    vec3 look(vec2 at) {
+      vec2 u = (at - box.xy) / box.zw, off = u - n.xy, near = a.xy + off * a.z / n.z, move = (texture2D(F, near).ra * 255. - 128.) / 127. * most;
+      vec2 p = a.xy + (off - part * move) * a.z / n.z, q = b.xy + (off + (1. - part) * move) * b.z / n.z; float past = max(max(-p.x, p.x - 1.), max(-p.y, p.y - 1.));
+      float first = have.y < .5 ? 1. : have.x * (1. - part) * (1. - smoothstep(0., .004, past)), second = 1. - first;
+      return texture2D(A, p).rgb * first + texture2D(B, q).rgb * second;
+    }
+    void main() { vec2 at = vec2(gl_FragCoord.x, dot.y - gl_FragCoord.y); gl_FragColor = vec4((look(at + vec2(.25, .1)) + look(at + vec2(-.25, -.1)) + look(at + vec2(-.1, .25)) + look(at + vec2(.1, -.25))) * .25, 1.); }`;
+  function start() {
+    const program = pen.createProgram();
+    for (const [type, text] of [[pen.VERTEX_SHADER, "attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }"], [pen.FRAGMENT_SHADER, code]]) { const shader = pen.createShader(type); pen.shaderSource(shader, text); pen.compileShader(shader); pen.attachShader(program, shader); }
+    pen.bindAttribLocation(program, 0, "p"); pen.linkProgram(program); if (!pen.getProgramParameter(program, pen.LINK_STATUS)) return false;
+    pen.useProgram(program); pen.bindBuffer(pen.ARRAY_BUFFER, pen.createBuffer()); pen.bufferData(pen.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), pen.STATIC_DRAW); pen.enableVertexAttribArray(0); pen.vertexAttribPointer(0, 2, pen.FLOAT, false, 0, 0);
+    slot = Object.fromEntries(["A", "B", "F", "box", "a", "b", "n", "dot", "part", "most", "have"].map(name => [name, pen.getUniformLocation(program, name)])); pen.uniform1i(slot.A, 0); pen.uniform1i(slot.B, 1); pen.uniform1i(slot.F, 2); pen.pixelStorei(pen.UNPACK_ALIGNMENT, 1); flowing = sheet(); pen.texImage2D(pen.TEXTURE_2D, 0, pen.LUMINANCE_ALPHA, 1, 1, 0, pen.LUMINANCE_ALPHA, pen.UNSIGNED_BYTE, new Uint8Array([128, 128])); spare = -1; return true;
+  }
+  function sheet() { const made = pen.createTexture(); pen.bindTexture(pen.TEXTURE_2D, made); for (const [what, how] of [[pen.TEXTURE_WRAP_S, pen.CLAMP_TO_EDGE], [pen.TEXTURE_WRAP_T, pen.CLAMP_TO_EDGE], [pen.TEXTURE_MIN_FILTER, pen.LINEAR], [pen.TEXTURE_MAG_FILTER, pen.LINEAR]]) pen.texParameteri(pen.TEXTURE_2D, what, how); return made; }
+  // Puts one picture on the graphics chip, and keeps the last four there.
+  function load(unit, i, picture) {
+    pen.activeTexture(pen.TEXTURE0 + unit); let kept = held.get(i); if (kept) held.delete(i); if (kept && kept.picture === picture) { held.set(i, kept); pen.bindTexture(pen.TEXTURE_2D, kept.made); return; }
+    if (!kept && held.size > 3) { const [oldest, old] = held.entries().next().value; held.delete(oldest); kept = old; } const made = kept ? kept.made : sheet(); pen.bindTexture(pen.TEXTURE_2D, made); pen.texImage2D(pen.TEXTURE_2D, 0, pen.RGBA, pen.RGBA, pen.UNSIGNED_BYTE, picture); held.set(i, { made, picture });
+  }
+  if (!start()) return null; canvas.addEventListener("webglcontextlost", failed);
+  get(`/preview/assets/film/${kind}.flow`).then(async file => {
+    if (!file || !window.DecompressionStream) return; const raw = new Uint8Array(await new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), steps = track.length - 1, sums = new Int8Array(raw.length); if (raw.length !== steps * cells * 2) return;
+    for (let n = 0; n < raw.length; n++) sums[n] = raw[n] + (n % (steps * cells) >= cells ? sums[n - cells] : 0);
+    flow = Array.from({ length: steps }, (_, i) => { const grid = new Uint8Array(cells * 2); for (let c = 0; c < cells; c++) { grid[c * 2] = sums[i * cells + c] + 128; grid[c * 2 + 1] = sums[(steps + i) * cells + c] + 128; } return grid; });
+  }).catch(() => {});
+  return (ready, i, part, w, h) => {
+    if (pen.isContextLost()) return null; let one = ready(i), two = ready(i + 1), from = i, to = i + 1;
+    if (!one && !two) { for (let d = 1; d < track.length && !two; d++) for (const n of [i + 1 + d, i - d]) if (!two && n >= 0 && n < track.length && ready(n)) { two = ready(n); to = n; } if (!two) return false; }
+    const size = two || one, moved = flow && one && two, key = [from, to, part, w, h, !!moved].join(); if (key === last && (!one || held.get(from)?.picture === one) && (!two || held.get(to)?.picture === two)) return true; last = key;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } pen.viewport(0, 0, w, h);
+    load(0, one ? from : to, one || two); load(1, two ? to : from, two || one); pen.activeTexture(pen.TEXTURE2); pen.bindTexture(pen.TEXTURE_2D, flowing);
+    if (moved && spare !== i) { pen.texImage2D(pen.TEXTURE_2D, 0, pen.LUMINANCE_ALPHA, across, down, 0, pen.LUMINANCE_ALPHA, pen.UNSIGNED_BYTE, flow[i]); spare = i; }
+    const k = Math.max(w / size.width, h / size.height), a = track[i], b = track[i + 1], now = a.map((v, n) => v + (b[n] - v) * part);
+    pen.uniform4f(slot.box, (w - size.width * k) / 2, (h - size.height * k) * .85, size.width * k, size.height * k); pen.uniform2f(slot.dot, w, h); pen.uniform3fv(slot.a, track[from]); pen.uniform3fv(slot.b, track[to]); pen.uniform3fv(slot.n, now); pen.uniform1f(slot.part, part); pen.uniform1f(slot.most, moved ? most : 0); pen.uniform2f(slot.have, one ? 1 : 0, two ? 1 : 0); pen.drawArrays(pen.TRIANGLES, 0, 3);
+    if (!proven) { const dots = new Uint8Array(w * 4); pen.readPixels(0, h >> 1, w, 1, pen.RGBA, pen.UNSIGNED_BYTE, dots); proven = !pen.getError() && dots.some((v, n) => n % 4 < 3 && v > 8); if (!proven) return null; }
+    return true;
+  };
+}
+
 // The opening film: rendered pictures, chosen by scroll position. A light copy comes first; sharp pictures replace it, nearest first.
-// Between two pictures the later one is enlarged by exactly what the camera has moved, so the movement never steps.
+// Between two pictures both are moved to where the camera is now and blended, so the movement never steps. That is painted on a second canvas on top. If the browser cannot do it, or stops doing it, the top one goes and the lower one enlarges the later picture.
 function film(el) {
-  const canvas = el.querySelector("canvas"), pen = canvas.getContext("2d", { alpha: false }), tall = innerWidth / innerHeight < .8, kind = tall ? "tall" : "wide", track = TRACK[kind], count = track.length, widest = tall ? 1080 : 2560;
+  const canvas = el.querySelector("canvas"), tall = innerWidth / innerHeight < .8, kind = tall ? "tall" : "wide", track = TRACK[kind], count = track.length, widest = tall ? 1080 : 2560, pen = canvas.getContext("2d", { alpha: false }), top = document.createElement("canvas");
+  let smooth = null; const plain = () => { if (smooth) { smooth = null; top.remove(); draw(); } }; if (!calm) try { smooth = blender(top, kind, track, plain); } catch { /* the lower canvas does the work */ } if (smooth) canvas.after(top);
   const layers = [{ folder: "lite/", keep: tall ? 12 : 18, files: [], ready: new Map() }, { folder: "", keep: tall ? 5 : 6, files: [], ready: new Map() }], busy = new Set(), order = [], title = el.querySelector(".title"), end = el.querySelector(".end"), hint = el.querySelector(".hint");
   let shown = "", want = calm ? count - 1 : 0, spot = want, moved = 0, near = true, wide = 0, deep = 0, drawn = null;
   const measure = () => { wide = canvas.clientWidth; deep = canvas.clientHeight; shown = ""; }; measure(); addEventListener("resize", () => { if (!touch || canvas.clientWidth !== wide) { measure(); draw(); } });
@@ -57,7 +103,9 @@ function film(el) {
       for (let d = 0; d <= layer.keep && busy.size < 5; d++) for (const i of d ? [want + d, want - d] : [want]) { const key = `${l} ${i}`; if (layer.files[i] && !layer.ready.has(i) && !busy.has(key)) { busy.add(key); createImageBitmap(layer.files[i]).then(picture => { layer.ready.set(i, picture); if (Math.abs(i - want) < 3) draw(); }, () => { layer.files[i] = null; }).finally(() => { busy.delete(key); prepare(); }); } }
     });
   }
+  const ready = i => layers[1].ready.get(i) || layers[0].ready.get(i);
   function draw() {
+    if (smooth) { const i = Math.min(count - 2, Math.floor(spot)), scale = Math.min(devicePixelRatio, widest / wide); let done = null; try { done = smooth(ready, i, spot - i, Math.round(wide * scale), Math.round(deep * scale)); } catch { /* handled as a failure */ } if (done === null) return plain(); if (done) top.classList.add("on"); return; }
     let best = null, from = null; for (const layer of [layers[1], layers[0]]) for (const i of layer.ready.keys()) if (best === null || Math.abs(i - want) < Math.abs(best - want)) { best = i; from = layer; } if (best === null) return;
     const scale = Math.min(devicePixelRatio, widest / wide), w = Math.round(wide * scale), h = Math.round(deep * scale), key = `${from.folder}${best}`; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; pen.imageSmoothingQuality = "high"; shown = ""; } if (key === shown) return place(); shown = key;
     const picture = from.ready.get(best), k = Math.max(w / picture.width, h / picture.height); pen.drawImage(picture, (w - picture.width * k) / 2, (h - picture.height * k) * .85, picture.width * k, picture.height * k); canvas.classList.add("on");
