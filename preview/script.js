@@ -120,3 +120,6 @@ function tick() {
   const label = document.createElement("label"), flip = document.createElement("input"); flip.type = "checkbox"; flip.setAttribute("switch", ""); label.style.display = "none"; label.append(flip); document.head.append(label); label.click(); label.remove();
 }
 document.addEventListener("click", e => { if (e.target.closest?.(".pill, .card, .arrows button, .phone, .bar a, .next, .shut, footer a, .paper li a")) tick(); });
+
+// Once the page is ready, fetch the pictures further down before anybody gets there.
+addEventListener("load", () => setTimeout(() => { if (!slow()) document.querySelectorAll("img[loading=lazy]").forEach(i => { i.loading = "eager"; i.decoding = "async"; }); }, 1500));

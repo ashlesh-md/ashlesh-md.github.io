@@ -2,7 +2,7 @@
 @view-transition { navigation: auto; }
 :root { --ink: #1d1d1f; --grey: #6e6e73; --pale: #f3f0fb; --line: #d9d9de; --link: #0a5fd6; --stage: min(1240px, 100% - 48px); --text: system-ui, -apple-system, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
 * { box-sizing: border-box; margin: 0; } html { -webkit-text-size-adjust: 100%; background: #000; }
-body { background: #fff; color: var(--ink); font: 400 1.1875rem/1.5 var(--text); letter-spacing: -.012em; -webkit-font-smoothing: antialiased; } img, video { display: block; max-width: 100%; } a { color: var(--link); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+body { background: #000; color: var(--ink); font: 400 1.1875rem/1.5 var(--text); letter-spacing: -.012em; -webkit-font-smoothing: antialiased; } img, video { display: block; max-width: 100%; } a { color: var(--link); text-underline-offset: .2em; text-decoration-thickness: 1px; }
 :focus-visible { outline: 3px solid #4c8dff; outline-offset: 4px; border-radius: 10px; } h1, h2, h3, .say p, .pill, .next strong { font-family: Rubik, var(--text); font-weight: 700; } h1, h2, h3 { line-height: 1.05; letter-spacing: -.025em; text-wrap: balance; }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 12px; z-index: 20; background: #fff; padding: 8px 14px; }
 
@@ -46,6 +46,9 @@ html:not(.live) .stage { height: auto; } html:not(.live) .stage .pin { position:
 .next { display: block; background: radial-gradient(50% 90% at 50% 100%, color-mix(in srgb, var(--glow) 70%, #000), transparent) #000; color: #fff; text-decoration: none; text-align: center; padding: clamp(70px, 10vw, 140px) 24px 0; overflow: hidden; } .next span { color: #a1a1a6; } .next strong { display: block; font-size: clamp(2.8rem, 8vw, 6.4rem); letter-spacing: -.045em; line-height: 1.05; } .next img { height: clamp(200px, 26vw, 330px); width: auto; margin: 26px auto -40px; transition: transform .6s cubic-bezier(.2, .9, .25, 1.25); } .next:hover img { transform: translateY(-18px); }
 
 .paper { width: min(720px, 100% - 48px); margin: auto; padding: clamp(60px, 9vw, 120px) 0; } .paper h1 { font-size: clamp(2.5rem, 6vw, 4.2rem); margin-bottom: 28px; } .paper h2 { font-size: 1.4rem; letter-spacing: -.015em; margin: 2em 0 .5em; line-height: 1.25; } .paper p + p { margin-top: 1em; } .paper ul { list-style: none; padding: 0; } .paper li a { display: flex; align-items: center; gap: 16px; padding: 13px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; } .paper li a:hover { color: var(--link); } .paper li img { width: 48px; height: 48px; border-radius: 11px; }
+/* The page itself is black, so a very fast scroll never shows a white gap. Light parts bring their own white. */
+.light, .plain { background: #fff; }
+@media (hover: none) { .card img, .world img, .chapter img, .next img { filter: none !important; } .card { transition: none; } }
 footer { background: var(--pale); color: var(--grey); font-size: .875rem; } footer div { width: var(--stage); margin: auto; padding: 46px 0 54px; } footer ul { list-style: none; padding: 0 0 22px; margin-bottom: 20px; columns: 5 150px; border-bottom: 1px solid var(--line); } footer a { color: #424245; text-decoration: none; display: inline-block; padding: 5px 0; } footer a:hover { text-decoration: underline; }
 
 @media (max-width: 380px) { .bar nav { gap: 14px; font-size: .8rem; } .bar a:first-child { font-size: .85rem; } }
