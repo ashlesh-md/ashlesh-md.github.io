@@ -77,7 +77,7 @@ function blender(canvas, kind, track, failed) {
 // The opening film: rendered pictures, chosen by scroll position. A light copy comes first; sharp pictures replace it, nearest first.
 // Between two pictures both are moved to where the camera is now and blended, so the movement never steps. That is painted on a second canvas on top. If the browser cannot do it, or stops doing it, the top one goes and the lower one enlarges the later picture.
 function film(el) {
-  const canvas = el.querySelector("canvas"), tall = innerWidth / innerHeight < .8, kind = tall ? "tall" : "wide", track = TRACK[kind], count = track.length, widest = tall ? 1080 : 2560, pen = canvas.getContext("2d", { alpha: false }), top = document.createElement("canvas");
+  const canvas = el.querySelector("canvas"), tall = innerWidth / innerHeight < .8, kind = tall ? "tall" : "wide", track = TRACK[kind], count = track.length, widest = tall ? 1500 : 2560, pen = canvas.getContext("2d", { alpha: false }), top = document.createElement("canvas");
   let smooth = null; const plain = () => { if (smooth) { smooth = null; top.remove(); draw(); } }; if (!calm) try { smooth = blender(top, kind, track, plain); } catch { /* the lower canvas does the work */ } if (smooth) canvas.after(top);
   const layers = [{ folder: "lite/", keep: tall ? 12 : 18, files: [], ready: new Map() }, { folder: "", keep: tall ? 5 : 6, files: [], ready: new Map() }], busy = new Set(), order = [], title = el.querySelector(".title"), end = el.querySelector(".end"), hint = el.querySelector(".hint");
   let shown = "", want = calm ? count - 1 : 0, spot = want, moved = 0, near = true, wide = 0, deep = 0, drawn = null;
