@@ -87,7 +87,8 @@ document.querySelectorAll("[data-row]").forEach(box => { const row = box.querySe
 
 // Writing to us: phones open their mail app at once; computers may not have one, so they get a choice.
 const mail = document.querySelector("dialog.mail"), copy = mail.querySelector("[data-copy]");
-document.querySelectorAll("[data-mail]").forEach(link => link.addEventListener("click", e => { if (!matchMedia("(hover: hover)").matches || !mail.showModal) return; e.preventDefault(); copy.textContent = "Copy address"; mail.showModal(); }));
+document.querySelectorAll("[data-mail]").forEach(link => link.addEventListener("click", e => { if (!matchMedia("(hover: hover)").matches || !mail.showModal) return; e.preventDefault(); copy.textContent = "Copy address"; const letter = new URL(link.href);
+  mail.querySelector("h2").textContent = link.dataset.mail || "Write to us"; mail.querySelector(".app").href = link.href; mail.querySelector(".gmail").href = `https://mail.google.com/mail/?view=cm&fs=1&to=${letter.pathname}` + (letter.searchParams.has("subject") ? `&su=${encodeURIComponent(letter.searchParams.get("subject"))}&body=${encodeURIComponent(letter.searchParams.get("body"))}` : ""); mail.showModal(); }));
 mail.querySelector(".shut").onclick = () => mail.close(); mail.addEventListener("click", e => { if (e.target === mail || e.target.matches("a")) mail.close(); });
 copy.onclick = async () => { try { await navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = "Copied"; } catch { getSelection().selectAllChildren(mail.querySelector("p")); copy.textContent = "Press Ctrl or ⌘ + C"; } };
 
