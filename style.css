@@ -60,3 +60,5 @@ footer { background: var(--pale); color: var(--grey); font-size: .875rem; } foot
   .chapter div { left: 24px; right: 24px; top: 72px; width: auto; display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; transform: translateY(calc(var(--d, 0) * -40px)); } .chapter h2 { font-size: clamp(1.6rem, 8vw, 2.6rem); } .chapter .pill { grid-row: 1; grid-column: 2; padding: 9px 16px; font-size: .9rem; } .chapter .pill span { display: none; } .chapter .pill i { display: inline; } .chapter p { grid-column: 1 / -1; margin: 0; font-size: 1.05rem; line-height: 1.35; } .chapter img { display: none; } .film .title { bottom: 16vh; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } @view-transition { navigation: none; } }
+/* Marks a game that comes after the others. */
+.later { position: relative; z-index: 1; display: inline-block; margin-top: 12px; padding: 7px 16px; border-radius: 99px; background: rgb(255 255 255 / .16); color: #fff; font-size: .95rem; font-weight: 600; }
